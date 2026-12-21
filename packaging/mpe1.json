@@ -1,0 +1,21 @@
+{
+  "name": "WatchedSynchronizer",
+  "id": "62d5d7be-6f69-4764-ae0a-d0ddc1e61111",
+  "version": [
+    0,
+    5,
+    4,
+    5
+  ],
+  "author": "antihero05, pOpY; 1.39 port by gheitmann",
+  "homepage": "https://github.com/gheitmann/WatchedSynchronizer",
+  "forum_page": "https://forum.team-mediaportal.com/threads/watchedsynchronizer.120358/",
+  "description": "WatchedSynchronizer for MediaPortal 1.39",
+  "release_date": "2026-12-21T00:00:00",
+  "files": [
+    {
+      "local": "dist/WatchedSynchronizer.dll",
+      "dest": "%Plugins%\\process\\WatchedSynchronizer.dll"
+    }
+  ]
+}

@@ -45,5 +45,5 @@ using MediaPortal.Common.Utils;
 
 [assembly: Guid("b298ce34-f556-44cc-a131-83ec57fd6a50")]
 
-[assembly: AssemblyVersion("0.5.4.4")]
-[assembly: AssemblyFileVersion("0.5.4.4")]
+[assembly: AssemblyVersion("0.5.4.5")]
+[assembly: AssemblyFileVersion("0.5.4.5")]
