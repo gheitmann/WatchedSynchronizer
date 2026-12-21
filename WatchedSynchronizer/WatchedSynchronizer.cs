@@ -154,29 +154,45 @@ namespace WatchedSynchronizer
 
                             "gPlayer.SetResumeBDTitleState: '" + objWatchedStateEvent.gPlayer.SetResumeBDTitleState.ToString() + "' - " +
                             "gPlayer.CurrentPosition: '" + objWatchedStateEvent.gPlayer.CurrentPosition.ToString() + "' - " +
-                            "gPlayer.CurrentFile: '" + objWatchedStateEvent.gPlayer.CurrentFile.ToString() + "' - " +
+                            "gPlayer.CurrentFile: '" + (objWatchedStateEvent.gPlayer.CurrentFile ?? string.Empty) + "' - " +
                             "gPlayer.Duration: '" + objWatchedStateEvent.gPlayer.Duration.ToString() + "' - " +
                             "gPlayer.IsDVDMenu: '" + objWatchedStateEvent.gPlayer.IsDVDMenu.ToString() + "'" +
-                            "gPlayer.bteResumeData: '" + objWatchedStateEvent.gPlayer.bteResumeData.ToString()
+                            "gPlayer.bteResumeData: '" + (objWatchedStateEvent.gPlayer.bteResumeData == null ? string.Empty : objWatchedStateEvent.gPlayer.bteResumeData.ToString())
                             );
               }
 
               //Process the "WatchedStateEvent".
 
               intResult = 0;
-              switch (objWatchedStateEvent.MediaType)
+              try
               {
-                case MediaType.MPTVSeries:
-                  intResult = ProcessMPTVSeriesWatchedStateEvent(objWatchedStateEvent);
-                  break;
+                if (objWatchedStateEvent.objDB == null)
+                {
+                  Log.Warn("WatchedSynchronizer: mWorkerThread: dropped event without database target!");
+                }
+                else
+                {
+                  switch (objWatchedStateEvent.MediaType)
+                  {
+                    case MediaType.MPTVSeries:
+                      intResult = ProcessMPTVSeriesWatchedStateEvent(objWatchedStateEvent);
+                      break;
 
-                case MediaType.MPVideo:
-                  intResult = ProcessMPVideoWatchedStateEvent(objWatchedStateEvent);
-                  break;
+                    case MediaType.MPVideo:
+                      intResult = ProcessMPVideoWatchedStateEvent(objWatchedStateEvent);
+                      break;
 
-                default:
-                  Log.Debug("WatchedSynchronizer: mWorkerThread: dropped event with unknown MediaType!");
-                  break;
+                    default:
+                      Log.Debug("WatchedSynchronizer: mWorkerThread: dropped event with unknown MediaType!");
+                      break;
+                  }
+                }
+              }
+              catch (Exception ex)
+              {
+                // Never let a malformed or stale queue event terminate the MediaPortal process.
+                Log.Error("WatchedSynchronizer: mWorkerThread: exception processing event: {0} stack: {1}", ex.Message, ex.StackTrace);
+                intResult = 0;
               }
 
               //Check the result and reschedule/retry if suited.
@@ -287,6 +303,24 @@ namespace WatchedSynchronizer
    
     #region IPlugin Members
 
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private int GetTVSeriesWatchedPercentage()
+    {
+      return (int)DBOption.GetOptions(DBOption.cWatchedAfter);
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private void AttachTVSeriesEvents()
+    {
+      TVSeriesPlugin.ToggleWatched += new TVSeriesPlugin.ToggleWatchedEventDelegate(OnTVSeriesToggledWatched);
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private void DetachTVSeriesEvents()
+    {
+      TVSeriesPlugin.ToggleWatched -= new TVSeriesPlugin.ToggleWatchedEventDelegate(OnTVSeriesToggledWatched);
+    }
+
     /// <summary>
     /// This region is providing the necessary methods required by Mediaportal for interaction with the plugin.
     /// Configuration Loading and hooking on the events necessary to trigger plugin actions is done here.
@@ -297,7 +331,14 @@ namespace WatchedSynchronizer
       Log.Info("WatchedSynchronizer: Starting");
       LoadConfiguration();
       GUIWindowManager.Receivers += new SendMessageHandler(OnGUIMessageReceived);
-      TVSeriesPlugin.ToggleWatched += new TVSeriesPlugin.ToggleWatchedEventDelegate(OnTVSeriesToggledWatched);
+      try
+      {
+        AttachTVSeriesEvents();
+      }
+      catch (Exception ex)
+      {
+        Log.Info("WatchedSynchronizer: optional MP-TVSeries events are not available: " + ex.GetType().Name);
+      }
       g_Player.PlayBackEnded += OnPlayBackEnded;
       g_Player.PlayBackChanged += OnPlayBackChanged;
       g_Player.PlayBackStopped += OnPlayBackStopped;
@@ -316,7 +357,14 @@ namespace WatchedSynchronizer
     {
       Log.Info("WatchedSynchronizer: Stopping");
       GUIWindowManager.Receivers -= new SendMessageHandler(OnGUIMessageReceived);
-      TVSeriesPlugin.ToggleWatched -= new TVSeriesPlugin.ToggleWatchedEventDelegate(OnTVSeriesToggledWatched);
+      try
+      {
+        DetachTVSeriesEvents();
+      }
+      catch (Exception ex)
+      {
+        Log.Info("WatchedSynchronizer: optional MP-TVSeries events were not attached: " + ex.GetType().Name);
+      }
       g_Player.PlayBackEnded -= OnPlayBackEnded;
       g_Player.PlayBackChanged -= OnPlayBackChanged;
       g_Player.PlayBackStopped -= OnPlayBackStopped;
@@ -507,7 +555,15 @@ namespace WatchedSynchronizer
 
       mWatchedPercentageVideoDatabase = objSettings.GetValueAsInt("movies", "playedpercentagewatched", 95);
       mMarkWatchedFilesVideoDatabase = objSettings.GetValueAsBool("movies", "markwatched", true);
-      mWatchedPercentageTVSeriesDatabase = (int)DBOption.GetOptions(DBOption.cWatchedAfter);
+      try
+      {
+        mWatchedPercentageTVSeriesDatabase = GetTVSeriesWatchedPercentage();
+      }
+      catch (Exception ex)
+      {
+        Log.Info("WatchedSynchronizer: optional MP-TVSeries is not available; using the default watched percentage (95). " + ex.GetType().Name);
+        mWatchedPercentageTVSeriesDatabase = 95;
+      }
 
       //Create object collections containing all configured databases which needs to be updated.
 

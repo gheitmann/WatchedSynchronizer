@@ -7,7 +7,7 @@ AnyCPU, so the same DLL runs in both clients.
 
 ## Installation
 
-Ready-made package: `dist/WatchedSynchronizer_0.5.4.4.mpe1` - install it from MediaPortal Configuration via
+Ready-made package: `dist/WatchedSynchronizer_0.5.4.5.mpe1` - install it from MediaPortal Configuration via
 *Extensions -> File -> Install package*.
 
 ## Building
@@ -26,5 +26,6 @@ msbuild WatchedSynchronizer/WatchedSynchronizer.csproj /t:Rebuild /p:Configurati
 * builds against MediaPortal 1.39 (Release) with 0 errors
 * process plugin starts in the x64 and x86 MediaPortal 1.39 test clients
 * package passes release preflight and portable client start smoke test
+* 0.5.4.5: guard worker queue event processing against malformed/stale events; null-safe debug logging
 
 Origin and licence: see `NOTICE.md`.
