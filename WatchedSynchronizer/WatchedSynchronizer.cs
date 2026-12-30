@@ -192,7 +192,7 @@ namespace WatchedSynchronizer
               {
                 // Never let a malformed or stale queue event terminate the MediaPortal process.
                 Log.Error("WatchedSynchronizer: mWorkerThread: exception processing event: {0} stack: {1}", ex.Message, ex.StackTrace);
-                intResult = 0;
+                intResult = -1;
               }
 
               //Check the result and reschedule/retry if suited.
